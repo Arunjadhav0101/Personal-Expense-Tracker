@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Personal Expense Tracker</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" aria-label="Primary navigation">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">₹</div>
+        <div class="brand-text">
+          <span class="brand-title">Expense Tracker</span>
+          <span class="brand-sub">Personal Finance UI</span>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-item active" data-view="dashboard" type="button">
+          <span class="nav-icon" aria-hidden="true">▦</span>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-view="transactions" type="button">
+          <span class="nav-icon" aria-hidden="true">☰</span>
+          <span>Transactions</span>
+        </button>
+        <button class="nav-item" data-view="add" type="button">
+          <span class="nav-icon" aria-hidden="true">＋</span>
+          <span>Add Record</span>
+        </button>
+        <button class="nav-item" data-view="reports" type="button">
+          <span class="nav-icon" aria-hidden="true">▤</span>
+          <span>Monthly Report</span>
+        </button>
+        <button class="nav-item" data-view="categories" type="button">
+          <span class="nav-icon" aria-hidden="true">◔</span>
+          <span>Categories</span>
+        </button>
+        <button class="nav-item" data-view="budget" type="button">
+          <span class="nav-icon" aria-hidden="true">◎</span>
+          <span>Budget</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="storage-note">
+          Stored locally in browser (<code>localStorage</code>)
+        </div>
+        <button class="btn btn-ghost btn-sm btn-block" id="themeToggleBtn" type="button">
+          🌙 Dark Mode
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="main-area">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 id="pageTitle" class="page-title">Dashboard</h1>
+          <p id="pageSubtitle" class="page-subtitle">Overview of your income, expenses, and budget</p>
+        </div>
+
+        <div class="topbar-actions">
+          <button class="btn btn-outline btn-sm" id="currencyToggleBtn" type="button" title="Toggle rupee symbol / ASCII Rs.">
+            ₹ INR
+          </button>
+          <button class="btn btn-primary btn-sm" id="quickAddBtn" type="button">
+            ＋ Add Transaction
+          </button>
+        </div>
+      </header>
+
+      <!-- Feedback Toast -->
+      <div id="toast" class="toast hidden" role="status" aria-live="polite">
+        <div class="toast-body">
+          <span id="toastText"></span>
+          <button id="toastActionBtn" class="toast-link hidden" type="button"></button>
+        </div>
+        <button id="toastCloseBtn" class="toast-close" type="button" aria-label="Dismiss notification">×</button>
+      </div>
+
+      <!-- Views -->
+      <main class="content">
+        <!-- 1. DASHBOARD -->
+        <section id="view-dashboard" class="view active">
+          <div id="dashboardAlert" class="alert-banner hidden"></div>
+
+          <div class="kpi-grid" id="dashboardKpis"></div>
+
+          <div class="two-col">
+            <div class="card">
+              <div class="card-header">
+                <h2 id="dashCatHeading" class="card-title">Category-wise Spending</h2>
+                <button class="link-btn" data-goto="categories" type="button">Details →</button>
+              </div>
+              <div class="donut-layout">
+                <div id="donutChart" class="donut-wrap" aria-label="Category spending donut chart"></div>
+                <div id="donutLegend" class="legend-list"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2 class="card-title">Monthly Budget Status</h2>
+                <button class="link-btn" data-goto="budget" type="button">Manage →</button>
+              </div>
+              <div id="dashboardBudgetCard" class="budget-card-body"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Recent Transactions</h2>
+              <button class="link-btn" data-goto="transactions" type="button">View all →</button>
+            </div>
+            <div class="table-wrap" id="recentTableWrap"></div>
+          </div>
+        </section>
+
+        <!-- 2. TRANSACTIONS -->
+        <section id="view-transactions" class="view">
+          <div class="card">
+            <div class="toolbar">
+              <input
+                type="search"
+                id="searchInput"
+                class="input toolbar-search"
+                placeholder="Search by ID, title, category, description, or YYYY-MM-DD..."
+              />
+              <select id="typeFilter" class="select" aria-label="Filter by transaction type">
+                <option value="ALL">All Types</option>
+                <option value="INC">Income (INC)</option>
+                <option value="EXP">Expense (EXP)</option>
+              </select>
+              <select id="categoryFilter" class="select" aria-label="Filter by category">
+                <option value="ALL">All Categories</option>
+              </select>
+              <input type="month" id="monthFilter" class="input" aria-label="Filter by month" />
+              <button type="button" id="clearFiltersBtn" class="btn btn-outline btn-sm">Clear</button>
+              <button type="button" id="exportCsvBtn" class="btn btn-outline btn-sm">Export CSV</button>
+            </div>
+
+            <div class="table-wrap" id="allTableWrap"></div>
+            <div class="table-footer" id="transactionsSummary"></div>
+          </div>
+        </section>
+
+        <!-- 3. ADD RECORD -->
+        <section id="view-add" class="view">
+          <div class="card form-card">
+            <div class="card-header">
+              <h2 class="card-title">Add New Transaction</h2>
+              <span class="badge badge-neutral">Unique ID auto-assigned</span>
+            </div>
+
+            <form id="addTxnForm" class="form-stack" novalidate>
+              <div class="segmented" role="group" aria-label="Transaction type">
+                <button type="button" id="pickIncomeBtn" class="seg-btn">Income (INC)</button>
+                <button type="button" id="pickExpenseBtn" class="seg-btn active">Expense (EXP)</button>
+              </div>
+
+              <div class="field">
+                <label for="txnTitle" id="txnTitleLabel" class="label">Expense Title *</label>
+                <input
+                  type="text"
+                  id="txnTitle"
+                  class="input"
+                  maxlength="63"
+                  placeholder="e.g., Lunch, Metro Pass"
+                  required
+                />
+              </div>
+
+              <div class="form-row">
+                <div class="field">
+                  <label for="txnAmount" class="label">Amount *</label>
+                  <input
+                    type="number"
+                    id="txnAmount"
+                    class="input"
+                    min="0.01"
+                    step="0.01"
+                    placeholder="e.g., 500"
+                    required
+                  />
+                </div>
+                <div class="field">
+                  <label for="txnDate" class="label">Date (YYYY-MM-DD) *</label>
+                  <input
+                    type="date"
+                    id="txnDate"
+                    class="input"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div class="field" id="categoryFieldWrap">
+                <label for="txnCategory" class="label">Category *</label>
+                <select id="txnCategory" class="select"></select>
+              </div>
+
+              <div class="field">
+                <label for="txnDesc" class="label">Description (optional)</label>
+                <textarea
+                  id="txnDesc"
+                  class="input textarea"
+                  rows="3"
+                  maxlength="127"
+                  placeholder="Add notes about this transaction..."
+                ></textarea>
+              </div>
+
+              <div id="addFormError" class="inline-error hidden"></div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Save Transaction</button>
+                <button type="reset" class="btn btn-outline" id="resetFormBtn">Reset</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- 4. MONTHLY REPORT -->
+        <section id="view-reports" class="view">
+          <div class="card report-toolbar-card">
+            <div class="report-toolbar">
+              <div class="field-inline">
+                <label for="reportMonth" class="label">Report Month</label>
+                <input type="month" id="reportMonth" class="input" />
+              </div>
+              <button type="button" id="printReportBtn" class="btn btn-outline btn-sm">
+                Print Report
+              </button>
+            </div>
+          </div>
+
+          <div id="reportContent" class="report-stack"></div>
+        </section>
+
+        <!-- 5. CATEGORIES -->
+        <section id="view-categories" class="view">
+          <div class="card report-toolbar-card">
+            <div class="report-toolbar">
+              <div class="segmented segmented-compact" role="group" aria-label="Spending scope">
+                <button type="button" id="scopeMonthBtn" class="seg-btn active">Selected Month</button>
+                <button type="button" id="scopeAllBtn" class="seg-btn">All Time</button>
+              </div>
+              <input type="month" id="categoryMonth" class="input" aria-label="Category spending month" />
+            </div>
+          </div>
+
+          <div id="categoriesGrid" class="category-grid"></div>
+        </section>
+
+        <!-- 6. BUDGET -->
+        <section id="view-budget" class="view">
+          <div class="two-col">
+            <div class="card">
+              <div class="card-header">
+                <h2 class="card-title">Set Monthly Budget</h2>
+              </div>
+
+              <form id="budgetForm" class="form-stack" novalidate>
+                <div class="field">
+                  <label for="budgetAmount" class="label">Monthly Budget Amount *</label>
+                  <input
+                    type="number"
+                    id="budgetAmount"
+                    class="input"
+                    min="0.01"
+                    step="0.01"
+                    placeholder="e.g., 15000"
+                    required
+                  />
+                </div>
+
+                <div class="field">
+                  <label for="budgetMonth" class="label">Target Month *</label>
+                  <input type="month" id="budgetMonth" class="input" required />
+                </div>
+
+                <div id="budgetFormError" class="inline-error hidden"></div>
+
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary">Save Budget</button>
+                  <button type="button" id="clearBudgetBtn" class="btn btn-outline">Remove Budget</button>
+                </div>
+              </form>
+
+              <div class="preset-row">
+                <span class="label">Quick Test Presets:</span>
+                <div class="preset-buttons">
+                  <button type="button" class="btn btn-outline btn-sm" id="presetOkBtn">OK (₹20,000)</button>
+                  <button type="button" class="btn btn-outline btn-sm" id="presetWarnBtn">80% Warning (₹15,000)</button>
+                  <button type="button" class="btn btn-outline btn-sm" id="presetAlertBtn">Exceeded (₹10,000)</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2 class="card-title">Live Budget Status</h2>
+              </div>
+              <div id="budgetStatusPanel" class="budget-card-body"></div>
+
+              <div class="divider"></div>
+
+              <div class="data-controls">
+                <h3 class="section-mini-title">Sample &amp; Data Management</h3>
+                <div class="preset-buttons">
+                  <button type="button" id="loadSampleBtn" class="btn btn-outline btn-sm">Load Sample Data</button>
+                  <button type="button" id="clearAllDataBtn" class="btn btn-danger-outline btn-sm">Clear All Records</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-card">
+      <h2 id="confirmTitle" class="modal-title">Confirm Action</h2>
+      <p id="confirmMessage" class="modal-text"></p>
+      <div class="modal-actions">
+        <button type="button" id="confirmCancelBtn" class="btn btn-outline btn-sm">Cancel</button>
+        <button type="button" id="confirmOkBtn" class="btn btn-danger btn-sm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

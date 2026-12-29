@@ -1,0 +1,14 @@
+# Compiled executables and object files
+*.o
+*.obj
+*.exe
+expense_tracker
+*.out
+
+# Temporary atomic-write files
+data/*.tmp
+
+# Editor and OS files
+.vscode/
+.DS_Store
+Thumbs.db
